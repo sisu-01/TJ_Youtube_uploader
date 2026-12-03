@@ -45,7 +45,7 @@ def upload_to_youtube(video_path, title, description, playlist_id=None):
             'categoryId': '10' # Music
         },
         'status': {
-            'privacyStatus': 'unlisted' # 처음엔 비공개로 올리는 것을 추천
+            'privacyStatus': 'public' # 처음엔 비공개로 올리는 것을 추천
         }
     }
 

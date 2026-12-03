@@ -1445,7 +1445,7 @@ def main():
 
         video_output = os.path.join(
             DONE_DIR,
-            f'노래방_녹음_{display_date}.mp4'
+            f'노래_연습_{display_date}.mp4'
         )
 
         final_video.write_videofile(
@@ -1496,11 +1496,10 @@ def main():
         )
 
         youtube_title = (
-            f"노래방 녹음 {display_date}"
+            f"노래 연습 {display_date}"
         )
 
         youtube_desc = (
-            f"{display_date} 노래방 녹음입니다.\n\n"
             f"[타임라인]\n"
             + '\n'.join(
                 chapter_data
