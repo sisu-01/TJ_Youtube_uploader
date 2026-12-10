@@ -35,8 +35,8 @@ DONE_DIR = './done'
 
 FONTS_DIR = Path("fonts")
 
-FONT_REG = str(FONTS_DIR / "Pretendard-Regular.otf")
-FONT_BOLD = str(FONTS_DIR / "Pretendard-Bold.otf")
+FONT_REG = str(FONTS_DIR / "regular.otf")
+FONT_BOLD = str(FONTS_DIR / "bold.otf")
 # FONT_REG = r"C:\Windows\Fonts\malgun.ttf"
 # FONT_BOLD = r"C:\Windows\Fonts\malgunbd.ttf"
 
