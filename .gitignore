@@ -13,3 +13,7 @@ done/
 source/
 preview.png
 cache/
+
+# PyInstaller 빌드 결과
+build/
+dist/
