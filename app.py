@@ -1668,6 +1668,8 @@ def main():
         wait_for_screen()
         console.clear()
 
+        return True
+
         start_screen_timer()
 
         youtube_title = (
@@ -1701,12 +1703,12 @@ def main():
                 "[bold blue]YouTube에 영상을 업로드하는 중...",
                 spinner="dots"
             ):
-                # upload_to_youtube(
-                #     video_output,
-                #     youtube_title,
-                #     youtube_desc,
-                #     PLAYLIST_ID
-                # )
+                upload_to_youtube(
+                    video_output,
+                    youtube_title,
+                    youtube_desc,
+                    PLAYLIST_ID
+                )
                 time.sleep(1)
             console.print(
                 Panel(
