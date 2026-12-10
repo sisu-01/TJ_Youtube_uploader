@@ -5,4 +5,5 @@ google-api-python-client>=2.80.0
 google-auth-oauthlib>=1.0.0
 google-auth-httplib2>=0.1.0
 python-dotenv>=1.2.3
-rich==15.0.0
+rich>=15.0.0
+pyinstaller>=6.22.3
