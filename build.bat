@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo [1/3] PyInstaller 빌드 시작
 
-python -m PyInstaller --noconfirm --clean --onedir ^
+".venv\Scripts\python.exe" -m PyInstaller -m PyInstaller --noconfirm --clean --onedir ^
   --name "실행" ^
   --collect-all imageio_ffmpeg ^
   app.py
