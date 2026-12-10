@@ -221,34 +221,36 @@ class RichMoviePyLogger(ProgressBarLogger):
         if "message" in changes:
             self.last_message = str(changes["message"] or "")
 
-            # 진행 중인 작업의 이름 업데이트
-            description = self.get_description()
-
-            for task_id in self.tasks.values():
-                self.progress.update(
-                    task_id,
-                    description=description
-                )
-
-    def get_description(self, bar=""):
-        """현재 작업에 맞는 설명 반환"""
+    def get_phase(self, bar=""):
+        """현재 작업 단계 구분"""
 
         message = self.last_message.lower()
-        bar = bar.lower()
-
-        if "writing audio" in message:
-            return "오디오 인코딩"
-
-        if "writing video" in message:
-            return "영상 인코딩"
+        bar = str(bar).lower()
 
         if "chunk" in bar or "audio" in bar:
-            return "오디오 처리"
+            return "audio"
 
         if "frame" in bar or "video" in bar:
-            return "영상 인코딩"
+            return "video"
 
-        return "미디어 인코딩"
+        if "writing audio" in message:
+            return "audio"
+
+        if "writing video" in message:
+            return "video"
+
+        return "media"
+
+    def get_description(self, phase):
+        """작업 단계별 표시 이름"""
+
+        descriptions = {
+            "audio": "오디오 처리",
+            "video": "영상 인코딩",
+            "media": "미디어 인코딩"
+        }
+
+        return descriptions.get(phase, "미디어 인코딩")
 
     def bars_callback(self, bar, attr, value, old_value=None):
         """프레임 진행률 업데이트"""
@@ -265,22 +267,25 @@ class RichMoviePyLogger(ProgressBarLogger):
         if attr == "index":
             completed = value
 
-        task_id = self.tasks.get(bar)
+        # 작업 단계와 bar 이름을 조합해 고유하게 구분
+        phase = self.get_phase(bar)
+        task_key = (phase, bar)
+
+        task_id = self.tasks.get(task_key)
 
         if task_id is None:
 
             task_id = self.progress.add_task(
-                self.get_description(bar),
+                self.get_description(phase),
                 total=total
             )
 
-            self.tasks[bar] = task_id
+            self.tasks[task_key] = task_id
 
         self.progress.update(
             task_id,
             total=total,
-            completed=completed,
-            description=self.get_description(bar)
+            completed=completed
         )
 
 
