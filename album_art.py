@@ -22,7 +22,7 @@ console = Console()
 # UI 설정
 # ==================================================
 
-SCREEN_MIN_DISPLAY_SECONDS = 4.0
+SCREEN_MIN_DISPLAY_SECONDS = 3.0
 
 _screen_started_at = None
 
@@ -167,9 +167,9 @@ def get_album_art(title, singer):
                 "green"
             )
 
-            console.print(
-                f"\n[green]✓[/green] 이미지 크기: {image.size[0]} × {image.size[1]}"
-            )
+            # console.print(
+            #     f"\n[green]✓[/green] 이미지 크기: {image.size[0]} × {image.size[1]}"
+            # )
 
             return image
 
@@ -256,6 +256,7 @@ def get_album_art(title, singer):
                         raise ValueError("올바르지 않은 검색 응답입니다.")
 
                     results = data.get("results", [])
+                    time.sleep(1)
 
                 console.print(
                     f"[green]✓[/green] {country_name} 검색 완료: "
@@ -519,6 +520,7 @@ def get_album_art(title, singer):
                     quality=95,
                     optimize=True
                 )
+                time.sleep(1)
 
         except Exception as e:
 

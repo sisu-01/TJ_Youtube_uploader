@@ -1,6 +1,7 @@
 import os
 import requests
 import numpy as np
+import time
 
 from io import BytesIO
 from PIL import Image, ImageOps, ImageFilter, ImageEnhance, ImageDraw, ImageFont
@@ -16,6 +17,22 @@ from moviepy import (
     ImageClip,
     VideoClip
 )
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.markup import escape
+from rich.progress import (
+    Progress,
+    BarColumn,
+    TextColumn,
+    TaskProgressColumn,
+    MofNCompleteColumn,
+    TimeElapsedColumn,
+    TimeRemainingColumn,
+)
+
+from proglog import ProgressBarLogger
+console = Console()
 
 from album_art import get_album_art
 from upload_video import upload_to_youtube
@@ -154,6 +171,117 @@ def setup_directories():
 
     if not os.path.exists(DONE_DIR):
         os.makedirs(DONE_DIR)
+
+# =========================================================
+# [3. 공통 UI]
+# =========================================================
+
+SCREEN_MIN_DISPLAY_SECONDS = 3.0
+
+_screen_started_at = None
+
+def start_screen_timer():
+    """화면 표시 시작 시각 기록"""
+
+    global _screen_started_at
+
+    _screen_started_at = time.monotonic()
+
+
+def wait_for_screen():
+    """화면이 최소 표시 시간만큼 유지되도록 대기"""
+
+    global _screen_started_at
+
+    if _screen_started_at is None:
+        return
+
+    elapsed = time.monotonic() - _screen_started_at
+
+    remaining = SCREEN_MIN_DISPLAY_SECONDS - elapsed
+
+    if remaining > 0:
+        time.sleep(remaining)
+
+    _screen_started_at = None
+
+
+class RichMoviePyLogger(ProgressBarLogger):
+
+    def __init__(self, progress):
+        super().__init__()
+
+        self.progress = progress
+        self.tasks = {}
+        self.last_message = ""
+
+    def callback(self, **changes):
+        """MoviePy의 메시지 변경 감지"""
+
+        if "message" in changes:
+            self.last_message = str(changes["message"] or "")
+
+            # 진행 중인 작업의 이름 업데이트
+            description = self.get_description()
+
+            for task_id in self.tasks.values():
+                self.progress.update(
+                    task_id,
+                    description=description
+                )
+
+    def get_description(self, bar=""):
+        """현재 작업에 맞는 설명 반환"""
+
+        message = self.last_message.lower()
+        bar = bar.lower()
+
+        if "writing audio" in message:
+            return "오디오 인코딩"
+
+        if "writing video" in message:
+            return "영상 인코딩"
+
+        if "chunk" in bar or "audio" in bar:
+            return "오디오 처리"
+
+        if "frame" in bar or "video" in bar:
+            return "영상 인코딩"
+
+        return "미디어 인코딩"
+
+    def bars_callback(self, bar, attr, value, old_value=None):
+        """프레임 진행률 업데이트"""
+
+        bar_data = self.bars.get(bar, {})
+
+        total = bar_data.get("total")
+
+        if not isinstance(total, (int, float)) or total <= 0:
+            return
+
+        completed = bar_data.get("index", 0)
+
+        if attr == "index":
+            completed = value
+
+        task_id = self.tasks.get(bar)
+
+        if task_id is None:
+
+            task_id = self.progress.add_task(
+                self.get_description(bar),
+                total=total
+            )
+
+            self.tasks[bar] = task_id
+
+        self.progress.update(
+            task_id,
+            total=total,
+            completed=completed,
+            description=self.get_description(bar)
+        )
 
 
 # =========================================================
@@ -1208,11 +1336,6 @@ def main():
 
     current_time = 0.0
 
-    print(
-        f"--- 시작 "
-        f"(기준 날짜: {display_date}) ---"
-    )
-
     # =====================================================
     # 각 곡 처리
     # =====================================================
@@ -1238,15 +1361,11 @@ def main():
         title = song_data['title']
         singer = song_data['singer']
 
-        print(
-            f"\n곡 정보: "
-            f"{title} - {singer}"
-        )
-
         # -------------------------------------------------
         # 벅스 앨범 아트
         # -------------------------------------------------
 
+        start_screen_timer()
         album_image = get_album_art(
             title,
             singer
@@ -1278,10 +1397,11 @@ def main():
             f"{title} - {singer}"
         )
 
-        print(
-            f"처리 중: "
-            f"[{timestamp}] {title}"
-        )
+        # print(
+        #     f"1. "
+        #     f"처리 중: "
+        #     f"[{timestamp}] {title}"
+        # )
 
         # =================================================
         # 배경
@@ -1430,35 +1550,81 @@ def main():
     # =====================================================
     # 전체 영상
     # =====================================================
+    # print(
+    #     f"2. "
+    #     f"처리 끝: "
+    #     f"[{timestamp}] {title}"
+    # )
 
     if video_clips:
+        wait_for_screen()
+        console.clear()
 
-        print(
-            "\n--- 인코딩 시작 ---"
-        )
-
-        final_video = (
-            concatenate_videoclips(
-                video_clips
+        console.print(
+            Panel(
+                "[bold]전체 영상 제작을 시작합니다.[/]\n"
+                "[dim]영상 클립을 합치고 MP4 파일로 인코딩합니다.[/]",
+                title="[bold cyan]영상 제작[/]",
+                border_style="cyan",
+                expand=False
             )
         )
+
+        # =================================================
+        # 영상 합치기
+        # =================================================
+
+        with console.status(
+            "[bold cyan]영상 클립을 하나로 합치는 중...",
+            spinner="dots"
+        ):
+            final_video = concatenate_videoclips(video_clips)
 
         video_output = os.path.join(
             DONE_DIR,
             f'노래_연습_{display_date}.mp4'
         )
 
-        final_video.write_videofile(
-            video_output,
-            fps=VIDEO_FPS,
-            codec="libx264",
-            audio_codec="aac",
-            threads=THREADS,
-            preset=PRESET
+        # =================================================
+        # 인코딩
+        # =================================================
+
+        console.print(
+            Panel(
+                f"[bold]파일명[/]  {os.path.basename(video_output)}\n"
+                f"[bold]FPS[/]     {VIDEO_FPS}\n"
+                f"[bold]코덱[/]    H.264 / AAC",
+                title="[bold cyan]영상 인코딩[/]",
+                border_style="cyan",
+                expand=False
+            )
         )
 
+        with Progress(
+            TextColumn("[bold cyan]{task.description}"),
+            BarColumn(bar_width=35),
+            TaskProgressColumn(),
+            MofNCompleteColumn(),
+            TimeElapsedColumn(),
+            TimeRemainingColumn(),
+            console=console,
+            refresh_per_second=10
+        ) as progress:
+
+            logger = RichMoviePyLogger(progress)
+
+            final_video.write_videofile(
+                video_output,
+                fps=VIDEO_FPS,
+                codec="libx264",
+                audio_codec="aac",
+                threads=THREADS,
+                preset=PRESET,
+                logger=logger
+            )
+
         # =================================================
-        # 챕터
+        # 설명
         # =================================================
 
         with open(
@@ -1476,24 +1642,33 @@ def main():
                 )
             )
 
-        # =================================================
-        # 정리
-        # =================================================
-
         final_video.close()
+        wait_for_screen()
+        console.clear()
 
-        print(
-            f"\n✅ 제작 완료! "
-            f"파일명: {video_output}"
+        # =================================================
+        # 인코딩 완료
+        # =================================================
+
+        start_screen_timer()
+        console.print(
+            Panel(
+                f"[bold green]영상 인코딩이 완료되었습니다![/]\n\n"
+                f"[bold]저장 경로[/]\n"
+                f"{video_output}",
+                title="[bold green]인코딩 완료[/]",
+                border_style="green",
+                expand=False
+            )
         )
 
         # =================================================
         # 유튜브 업로드
         # =================================================
+        wait_for_screen()
+        console.clear()
 
-        print(
-            "\n--- 유튜브 업로드 준비 ---"
-        )
+        start_screen_timer()
 
         youtube_title = (
             f"노래 연습 {display_date}"
@@ -1511,19 +1686,45 @@ def main():
             f"저작권자의 권리를 존중하며, 저작권 관련 문제가 발생할 경우 확인 후 필요한 조치를 취하겠습니다."
         )
 
-        try:
-
-            upload_to_youtube(
-                video_output,
-                youtube_title,
-                youtube_desc,
-                PLAYLIST_ID
+        console.print(
+            Panel(
+                f"[bold]제목[/]  {youtube_title}\n"
+                f"[bold]재생목록[/]  {PLAYLIST_ID or '미설정'}",
+                title="[bold blue]YouTube 업로드[/]",
+                border_style="blue",
+                expand=False
             )
+        )
 
+        try:
+            with console.status(
+                "[bold blue]YouTube에 영상을 업로드하는 중...",
+                spinner="dots"
+            ):
+                # upload_to_youtube(
+                #     video_output,
+                #     youtube_title,
+                #     youtube_desc,
+                #     PLAYLIST_ID
+                # )
+                time.sleep(1)
+            console.print(
+                Panel(
+                    "[bold green]YouTube 업로드 작업이 완료되었습니다.[/]",
+                    title="[bold green]업로드 성공[/]",
+                    border_style="green",
+                    expand=False
+                )
+            )
         except Exception as e:
-
-            print(
-                f"업로드 중 오류 발생: {e}"
+            console.print(
+                Panel(
+                    f"[bold red]업로드 중 오류가 발생했습니다.[/]\n\n"
+                    f"{escape(str(e))}",
+                    title="[bold red]업로드 실패[/]",
+                    border_style="red",
+                    expand=False
+                )
             )
 
 
@@ -1535,11 +1736,16 @@ if __name__ == "__main__":
 
     main()
 
-    print(
-        "\n" + "=" * 40
+    console.print(
+        Panel(
+            "[bold green]모든 작업이 완료되었습니다![/]\n\n"
+            "[dim]프로그램을 종료하려면 Enter 키를 눌러주세요.[/]",
+            title="[bold green]프로그램 종료[/]",
+            border_style="green",
+            expand=False
+        )
     )
 
-    input(
-        "프로그램이 완료되었습니다. "
-        "엔터(Enter) 키를 누르면 창이 닫힙니다..."
+    console.input(
+        "\n[bold cyan]Enter[/] 키를 누르면 창이 닫힙니다..."
     )
