@@ -1204,7 +1204,7 @@ def main():
 
     processed_paths = []
 
-    chapter_data = []
+    description_data = []
 
     current_time = 0.0
 
@@ -1273,7 +1273,7 @@ def main():
             )
         )
 
-        chapter_data.append(
+        description_data.append(
             f"{timestamp} "
             f"{title} - {singer}"
         )
@@ -1464,7 +1464,7 @@ def main():
         with open(
             os.path.join(
                 DONE_DIR,
-                'chapters.txt'
+                'description.txt'
             ),
             'w',
             encoding='utf-8'
@@ -1472,7 +1472,7 @@ def main():
 
             f.write(
                 '\n'.join(
-                    chapter_data
+                    description_data
                 )
             )
 
@@ -1502,7 +1502,7 @@ def main():
         youtube_desc = (
             f"[타임라인]\n"
             + '\n'.join(
-                chapter_data
+                description_data
             ) +
             f"\n\n📌 저작권 안내\n"
             f"본 영상은 TJ미디어 코인노래방에서 취미로 녹음한 노래를 개인적인 감상 및 보관 목적으로 업로드한 영상입니다.\n"
