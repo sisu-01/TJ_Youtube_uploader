@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo [1/3] PyInstaller 빌드 시작
 
-".venv\Scripts\python.exe" -m PyInstaller -m PyInstaller --noconfirm --clean --onedir ^
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --onedir ^
   --name "실행" ^
   --collect-all imageio_ffmpeg ^
   app.py
@@ -18,7 +18,7 @@ if errorlevel 1 (
 echo [2/3] 배포 폴더 구성
 
 set "DIST=dist\실행"
-set "PACKAGE=dist\내 프로그램"
+set "PACKAGE=dist\TJ노래방_인코더"
 
 if exist "%PACKAGE%" rmdir /s /q "%PACKAGE%"
 mkdir "%PACKAGE%"
@@ -36,7 +36,7 @@ copy "사용법.txt" "%PACKAGE%\사용법.txt" > nul
 
 echo [3/3] ZIP 압축
 
-powershell -NoProfile -Command "Compress-Archive -Path '%PACKAGE%' -DestinationPath 'dist\내 프로그램.zip' -Force"
+powershell -NoProfile -Command "Compress-Archive -Path '%PACKAGE%' -DestinationPath 'dist\TJ노래방_인코더.zip' -Force"
 
 if errorlevel 1 (
     echo ZIP 생성 실패
