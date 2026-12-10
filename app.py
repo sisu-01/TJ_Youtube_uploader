@@ -37,20 +37,28 @@ console = Console()
 from album_art import get_album_art
 from upload_video import upload_to_youtube
 
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
 
 
+
 # =========================================================
 # [1. 설정]
 # =========================================================
 
-SOURCE_DIR = './source'
-DONE_DIR = './done'
+# 실행 파일 또는 Python 파일이 있는 위치
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 
-FONTS_DIR = Path("fonts")
+SOURCE_DIR = BASE_DIR / "source"
+DONE_DIR = BASE_DIR / "done"
+FONTS_DIR = BASE_DIR / "fonts"
+CACHE_DIR = BASE_DIR / "cache"
 
 FONT_REG = str(FONTS_DIR / "regular.otf")
 FONT_BOLD = str(FONTS_DIR / "bold.otf")
@@ -1258,7 +1266,8 @@ def main():
         start_screen_timer()
         album_image = get_album_art(
             title,
-            singer
+            singer,
+            CACHE_DIR
         )
 
         # -------------------------------------------------

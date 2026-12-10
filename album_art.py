@@ -3,7 +3,6 @@ import requests
 import hashlib
 import re
 
-from pathlib import Path
 from io import BytesIO
 from PIL import Image
 
@@ -104,7 +103,7 @@ def normalize(text):
 # 앨범아트 검색
 # ==================================================
 
-def get_album_art(title, singer):
+def get_album_art(title, singer, CACHE_DIR):
 
     title = title.strip()
     singer = singer.strip()
@@ -121,13 +120,7 @@ def get_album_art(title, singer):
     # 1. 캐시 경로 설정
     # ==================================================
 
-    base_dir = (
-        Path(__file__).resolve().parent
-        if "__file__" in globals()
-        else Path.cwd()
-    )
-
-    cache_dir = base_dir / "cache"
+    cache_dir = CACHE_DIR
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     cache_key = f"{normalize(singer)}|{normalize(title)}"
