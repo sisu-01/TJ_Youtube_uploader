@@ -1,4 +1,5 @@
 import os
+import json
 import requests
 import numpy as np
 import time
@@ -59,6 +60,7 @@ SOURCE_DIR = BASE_DIR / "source"
 DONE_DIR = BASE_DIR / "done"
 FONTS_DIR = BASE_DIR / "fonts"
 CACHE_DIR = BASE_DIR / "cache"
+SONG_CACHE_PATH = os.path.join(CACHE_DIR, "song.json")
 
 FONT_REG = str(FONTS_DIR / "regular.otf")
 FONT_BOLD = str(FONTS_DIR / "bold.otf")
@@ -301,74 +303,93 @@ class RichMoviePyLogger(ProgressBarLogger):
 # [3. TJ미디어 데이터]
 # =========================================================
 
+def load_song_cache():
+    """song.json 캐시 불러오기"""
+
+    try:
+        with open(SONG_CACHE_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return {}
+
+def save_song_cache(cache):
+    """song.json 캐시 저장"""
+
+    os.makedirs(CACHE_DIR, exist_ok=True)
+
+    with open(SONG_CACHE_PATH, "w", encoding="utf-8") as f:
+        json.dump(
+            cache,
+            f,
+            ensure_ascii=False,
+            indent=4
+        )
+
 def get_song_data(music_number):
 
-    url = (
-        "https://www.tjmedia.com/song/accompaniment_search"
-        f"?pageNo=1"
-        f"&pageRowCnt=15"
-        f"&strSotrGubun=ASC"
-        f"&strSortType="
-        f"&nationType="
-        f"&strType=16"
-        f"&searchTxt={music_number}"
-        f"&strWord=Y"
-    )
+    music_number = str(music_number)
 
     default_data = {
         'title': f"Unknown ({music_number})",
         'singer': "TJ미디어"
     }
 
-    try:
+    # ==================================================
+    # 캐시 확인
+    # ==================================================
 
+    song_cache = load_song_cache()
+
+    if music_number in song_cache:
+        return song_cache[music_number]
+
+    # ==================================================
+    # TJ미디어 검색
+    # ==================================================
+
+    url = "https://www.tjmedia.com/song/accompaniment_search"
+    params = {
+        "pageNo": 1,
+        "pageRowCnt": 15,
+        "strSotrGubun": "ASC",
+        "strSortType": "",
+        "nationType": "",
+        "strType": 16,
+        "searchTxt": music_number,
+        "strWord": "Y"
+    }
+
+    try:
         response = requests.get(
             url,
+            params=params,
             timeout=60
         )
-
         response.raise_for_status()
+        soup = BeautifulSoup(response.text, 'html.parser')
 
-        soup = BeautifulSoup(
-            response.text,
-            'html.parser'
-        )
-
-        rows = soup.select(
-            'ul.chart-list-area > li'
-        )
+        rows = soup.select('ul.chart-list-area > li')
 
         for row in rows:
 
-            num_element = row.select_one(
-                'span.num2'
-            )
+            num_element = row.select_one('span.num2')
 
-            if (
-                num_element
-                and num_element.get_text(strip=True)
-                == str(music_number)
-            ):
+            if (num_element and num_element.get_text(strip=True) == str(music_number)):
 
-                title_el = row.select_one(
-                    '.grid-item.title3 p span'
-                )
+                title_el = row.select_one('.grid-item.title3 p span')
+                singer_el = row.select_one('.grid-item.title4.singer p span')
 
-                singer_el = row.select_one(
-                    '.grid-item.title4.singer p span'
-                )
-
-                return {
-                    'title':
-                        title_el.text.strip()
-                        if title_el
-                        else default_data['title'],
-
-                    'singer':
-                        singer_el.text.strip()
-                        if singer_el
-                        else default_data['singer']
+                song_data = {
+                    'title': title_el.text.strip() if title_el else default_data['title'],
+                    'singer': singer_el.text.strip() if singer_el else default_data['singer']
                 }
+
+                # 캐시 저장
+                song_cache[music_number] = song_data
+                save_song_cache(song_cache)
+
+                return song_data
 
         return default_data
 

@@ -2,7 +2,6 @@
 *.mp4
 *.pyc
 *.env
-*.json
 __pycache__/
 *.py[cod]
 .venv/
@@ -12,8 +11,12 @@ token.pickle
 done/
 source/
 preview.png
-cache/
+cache/*.jpg
+client_secret.json
+unkown.json
+test.py
 
 # PyInstaller 빌드 결과
 build/
 dist/
+

@@ -30,6 +30,7 @@ mkdir "%PACKAGE%\done"
 mkdir "%PACKAGE%\fonts"
 mkdir "%PACKAGE%\cache"
 
+copy /Y "cache\song.json" "%PACKAGE%\cache\song.json" > nul
 xcopy "fonts\*" "%PACKAGE%\fonts\" /E /I /Y > nul
 
 copy "사용법.txt" "%PACKAGE%\사용법.txt" > nul
