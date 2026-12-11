@@ -1,49 +1,15 @@
 import os
 import json
 import requests
-import numpy as np
 import time
-
-from io import BytesIO
-from PIL import Image, ImageOps, ImageFilter, ImageEnhance, ImageDraw, ImageFont
-
+from datetime import datetime
 from bs4 import BeautifulSoup
-
-from moviepy import (
-    AudioFileClip,
-    TextClip,
-    ColorClip,
-    CompositeVideoClip,
-    concatenate_videoclips,
-    ImageClip,
-    VideoClip
-)
-
-from rich.console import Console
-from rich.panel import Panel
-from rich.markup import escape
-from rich.progress import (
-    Progress,
-    BarColumn,
-    TextColumn,
-    TaskProgressColumn,
-    MofNCompleteColumn,
-    TimeElapsedColumn,
-    TimeRemainingColumn,
-)
-
-from proglog import ProgressBarLogger
-console = Console()
-
-from album_art import get_album_art
-from upload_video import upload_to_youtube
 
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
-
 
 if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys.executable).resolve().parent
@@ -237,6 +203,7 @@ def prefill_song_cache(start=1, end=90103, interval=5):
             consecutive_errors += 1
 
             print(
+                f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] "
                 f"[ERROR] {music_number}: {e}"
             )
 
