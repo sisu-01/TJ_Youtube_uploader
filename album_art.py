@@ -325,6 +325,12 @@ def get_album_art(title, singer, CACHE_DIR):
             style="cyan",
             no_wrap=True
         )
+        
+        table.add_column(
+            "커버 미리보기",
+            justify="center",
+            no_wrap=True
+        )
 
         table.add_column(
             "곡 제목",
@@ -344,14 +350,34 @@ def get_album_art(title, singer, CACHE_DIR):
             overflow="fold"
         )
 
+
         for index, item in enumerate(results, start=1):
 
             track_name = item.get("trackName") or "제목 없음"
             artist_name = item.get("artistName") or "가수 미상"
             collection_name = item.get("collectionName") or "앨범 정보 없음"
 
+            preview_url = (
+                item.get("artworkUrl100")
+                or item.get("artworkUrl60")
+            )
+
+            if preview_url:
+                preview_url = re.sub(
+                    r"/\d+x\d+bb(?=\.)",
+                    "/600x600bb",
+                    preview_url
+                )
+
+                preview_link = Text.from_markup(
+                    f"[link={escape(preview_url)}][underline cyan]Ctrl+Click[/underline cyan][/link]"
+                )
+            else:
+                preview_link = Text("없음", style="dim")
+
             table.add_row(
                 str(index),
+                preview_link,
                 Text(str(track_name)),
                 Text(str(artist_name)),
                 Text(str(collection_name))
