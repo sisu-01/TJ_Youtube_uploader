@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="TJ 노래방 녹음 파일을 나만의 영상으로 만들어 보세요. 타임라인 생성과 영상 인코딩을 지원하는 Windows 전용 프로그램입니다.">
+  <title>TJ 노래 영상 제작 프로그램</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #151a2d;
+      --ink-soft: #414960;
+      --muted: #737d94;
+      --line: #e7eaf1;
+      --surface: #ffffff;
+      --surface-soft: #f5f7fb;
+      --accent: #635bdb;
+      --accent-dark: #4e46c5;
+      --accent-pale: #eeedff;
+      --mint: #dff7ef;
+      --shadow: 0 22px 60px rgba(29, 37, 68, .09);
+      --radius-lg: 26px;
+      --radius-md: 18px;
+      --content: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #fff;
+      font-family: Inter, Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      letter-spacing: -.025em;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .container { width: min(var(--content), calc(100% - 48px)); margin: 0 auto; }
+    .section { padding: 108px 0; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+    .section-heading { max-width: 650px; margin-bottom: 42px; }
+    .section-heading h2 {
+      margin: 13px 0 12px;
+      font-size: clamp(30px, 4vw, 43px);
+      line-height: 1.2;
+      letter-spacing: -.055em;
+      font-weight: 800;
+    }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 16px; }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      border-bottom: 1px solid rgba(231, 234, 241, .8);
+      background: rgba(255, 255, 255, .88);
+      backdrop-filter: blur(16px);
+    }
+    .header-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 850; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      color: #fff; border-radius: 12px;
+      background: linear-gradient(145deg, #8079f1, #554bc9);
+      box-shadow: 0 7px 16px rgba(99, 91, 219, .23);
+    }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand-name { font-size: 15px; }
+    .nav { display: flex; align-items: center; gap: 31px; color: var(--ink-soft); font-size: 13px; font-weight: 650; }
+    .nav a { transition: color .18s ease; }
+    .nav a:hover { color: var(--accent); }
+    .header-cta { padding: 10px 16px; border-radius: 10px; background: var(--ink); color: white; font-size: 12px; font-weight: 750; transition: transform .18s, background .18s; }
+    .header-cta:hover { transform: translateY(-1px); background: var(--accent); }
+
+    /* Buttons */
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 11px;
+      min-height: 58px; padding: 0 23px; border: 1px solid transparent; border-radius: 14px;
+      background: var(--accent); color: #fff; font-size: 14px; font-weight: 800;
+      letter-spacing: -.02em; box-shadow: 0 12px 24px rgba(99, 91, 219, .22);
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .button:hover:not(.is-disabled) { transform: translateY(-2px); background: var(--accent-dark); box-shadow: 0 16px 28px rgba(99, 91, 219, .27); }
+    .button svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .button.is-disabled { cursor: not-allowed; opacity: .58; box-shadow: none; }
+    .text-link { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 13px; font-weight: 750; }
+    .text-link:hover { color: var(--accent); }
+    .text-link svg { width: 15px; height: 15px; }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; padding: 94px 0 100px;
+      background: radial-gradient(ellipse at 78% 43%, rgba(220, 218, 255, .72), transparent 34%),
+                  radial-gradient(ellipse at 12% 3%, rgba(226, 246, 241, .65), transparent 29%), #f8f9fd;
+    }
+    .hero::after {
+      content: ""; position: absolute; width: 420px; height: 420px; right: -220px; bottom: -275px;
+      border: 1px solid rgba(99, 91, 219, .12); border-radius: 50%; box-shadow: 0 0 0 42px rgba(99, 91, 219, .025), 0 0 0 84px rgba(99, 91, 219, .02);
+      pointer-events: none;
+    }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.04fr .96fr; align-items: center; gap: 62px; }
+    .hero-copy { max-width: 570px; }
+    .platform-tag { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 22px; padding: 7px 11px; border: 1px solid #e2e5ef; border-radius: 999px; background: rgba(255,255,255,.7); color: #5e6680; font-size: 11px; font-weight: 800; }
+    .platform-tag svg { width: 14px; height: 14px; color: var(--accent); }
+    .hero h1 { margin: 0; max-width: 590px; font-size: clamp(39px, 5.4vw, 60px); line-height: 1.17; letter-spacing: -.065em; font-weight: 850; }
+    .hero h1 .highlight { color: var(--accent); }
+    .hero-description { max-width: 490px; margin: 23px 0 30px; color: #68728a; font-size: 16px; line-height: 1.85; word-break: keep-all; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 17px 22px; }
+    .hero-note { margin-top: 17px; color: #8991a3; font-size: 11px; }
+    .hero-visual { position: relative; min-width: 0; }
+    .visual-card {
+      position: relative; overflow: hidden; padding: 25px; border: 1px solid rgba(255,255,255,.9); border-radius: 26px;
+      background: rgba(255,255,255,.83); box-shadow: 0 28px 75px rgba(43, 49, 91, .12); transform: rotate(1.5deg);
+    }
+    .visual-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 19px; border-bottom: 1px solid var(--line); }
+    .visual-title { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 800; }
+    .visual-title-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: var(--accent-pale); color: var(--accent); }
+    .visual-title-icon svg { width: 15px; height: 15px; }
+    .window-dots { display: flex; gap: 5px; }
+    .window-dots i { width: 6px; height: 6px; border-radius: 50%; background: #dfe2eb; }
+    .conversion { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center; gap: 8px; padding: 29px 0 24px; }
+    .file-tile { min-height: 130px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 16px; background: #fbfcff; }
+    .file-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-pale); color: var(--accent); }
+    .file-icon.video { background: #e8f7f1; color: #269b76; }
+    .file-icon svg { width: 23px; height: 23px; }
+    .file-tile strong { font-size: 12px; }
+    .file-tile small { color: #8a92a4; font-size: 10px; }
+    .convert-arrow { display: grid; place-items: center; color: #aaa6eb; }
+    .convert-arrow svg { width: 24px; height: 24px; }
+    .waveform { height: 70px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 12px; border-radius: 13px; background: #f7f7ff; }
+    .waveform span { width: 4px; max-height: 43px; border-radius: 8px; background: linear-gradient(180deg, #aaa5fb, #7068e1); }
+    .visual-caption { margin: 13px 2px 0; color: #7c8498; font-size: 10px; text-align: center; }
+    .float-label { position: absolute; right: -22px; bottom: 28px; display: flex; align-items: center; gap: 9px; padding: 12px 15px; border: 1px solid rgba(255,255,255,.95); border-radius: 13px; background: #fff; box-shadow: 0 13px 30px rgba(39, 45, 85, .12); font-size: 11px; font-weight: 800; transform: rotate(-2deg); }
+    .float-label span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--mint); color: #21966e; }
+    .float-label svg { width: 14px; height: 14px; }
+
+    /* How-to */
+    .how-section { background: #fff; }
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+    .step-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); transition: transform .2s ease, box-shadow .2s ease; }
+    .step-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .step-copy { min-height: 184px; padding: 27px 29px 23px; }
+    .step-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .step-number { color: var(--accent); font-size: 11px; font-weight: 850; letter-spacing: .11em; }
+    .step-line { width: 24px; height: 1px; background: #d9d7fb; }
+    .step-card h3 { margin: 0 0 9px; font-size: 21px; line-height: 1.35; letter-spacing: -.045em; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; word-break: keep-all; }
+    .step-image { margin: 0 15px 15px; }
+
+    /* Image frames: placeholder remains visible until the local image loads. */
+    .media-frame { position: relative; overflow: hidden; min-height: 220px; aspect-ratio: 16 / 10; border-radius: 16px; background: linear-gradient(145deg, #f1f2fa, #e9ebf5); }
+    .media-frame img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease; }
+    .media-frame.has-image img { opacity: 1; }
+    .media-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 20px; color: #858da2; text-align: center; }
+    .media-placeholder svg { width: 31px; height: 31px; color: #9b9fe0; }
+    .media-placeholder strong { color: #5d6680; font-size: 12px; }
+    .media-placeholder span { font-size: 10px; }
+    .media-frame.has-image .media-placeholder { display: none; }
+
+    /* Features */
+    .features-section { background: #f7f8fc; }
+    .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+    .feature-card { min-width: 0; overflow: hidden; padding: 29px; border: 1px solid #e9ebf3; border-radius: var(--radius-lg); background: #fff; }
+    .feature-kicker { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .feature-index { color: #9299aa; font-size: 10px; font-weight: 850; letter-spacing: .12em; }
+    .feature-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--accent-pale); color: var(--accent); }
+    .feature-icon svg { width: 19px; height: 19px; }
+    .feature-card h3 { margin: 0 0 9px; font-size: 22px; letter-spacing: -.045em; }
+    .feature-card > p { min-height: 54px; margin: 0 0 23px; color: var(--muted); font-size: 13px; line-height: 1.8; word-break: keep-all; }
+    .timeline-box { overflow: hidden; border: 1px solid #252b40; border-radius: 15px; background: #171c2e; box-shadow: 0 12px 25px rgba(24, 29, 48, .12); }
+    .timeline-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,.09); color: #b8bfd2; font-size: 10px; }
+    .timeline-head span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+    .timeline-head span:first-child::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #8b84f4; }
+    .copy-hint { color: #858da5; font-size: 9px; }
+    .timeline-lines { padding: 14px 16px 17px; color: #e7e9f2; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(9px, 1vw, 11px); line-height: 2.12; white-space: nowrap; overflow-x: auto; }
+    .timeline-lines .time { color: #a9a4ff; }
+    .encoding-image { margin-top: 2px; }
+    .encoding-image .media-frame { aspect-ratio: 16 / 10; width: 100%; background: linear-gradient(145deg, #edf6f3, #e9ebf8); }
+    .feature-footnote { margin: 15px 2px 0; color: #9299aa; font-size: 10px; }
+
+    /* Download */
+    .download-section { padding: 90px 0; background: #fff; }
+    .download-panel { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 35px; padding: 54px 58px; border-radius: 28px; background: #191e33; color: #fff; }
+    .download-panel::before, .download-panel::after { content: ""; position: absolute; border: 1px solid rgba(161, 155, 255, .18); border-radius: 50%; pointer-events: none; }
+    .download-panel::before { width: 420px; height: 420px; right: 110px; top: -295px; box-shadow: 0 0 0 35px rgba(161,155,255,.035), 0 0 0 70px rgba(161,155,255,.025); }
+    .download-panel::after { width: 250px; height: 250px; right: -100px; bottom: -180px; }
+    .download-copy, .download-action { position: relative; z-index: 1; }
+    .download-copy { max-width: 590px; }
+    .download-copy .eyebrow { color: #aaa5ff; }
+    .download-copy h2 { margin: 12px 0 10px; font-size: clamp(27px, 3.5vw, 38px); line-height: 1.25; letter-spacing: -.055em; }
+    .download-copy p { margin: 0; color: #b4bbce; font-size: 13px; }
+    .download-action { flex: 0 0 auto; text-align: center; }
+    .download-action .button { min-width: 255px; background: #8079ef; box-shadow: 0 12px 25px rgba(7, 9, 25, .2); }
+    .download-action .button:hover:not(.is-disabled) { background: #948eff; }
+    .download-action small { display: block; margin-top: 12px; color: #929bb2; font-size: 10px; }
+
+    /* Footer */
+    .site-footer { border-top: 1px solid var(--line); background: #fbfcfe; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 25px; min-height: 100px; }
+    .footer-brand { display: flex; align-items: center; gap: 10px; }
+    .footer-brand .brand-mark { width: 30px; height: 30px; border-radius: 10px; }
+    .footer-brand .brand-mark svg { width: 16px; height: 16px; }
+    .footer-brand strong { font-size: 12px; }
+    .footer-note { margin: 3px 0 0; color: #9299a9; font-size: 10px; }
+    .footer-right { display: flex; align-items: center; gap: 22px; color: #737d92; font-size: 11px; }
+    .footer-right a { font-weight: 700; }
+    .footer-right a:hover { color: var(--accent); }
+    .footer-right a.is-disabled { opacity: .5; cursor: not-allowed; }
+
+    @media (max-width: 900px) {
+      .hero { padding: 76px 0 82px; }
+      .hero-grid { gap: 34px; }
+      .hero h1 { font-size: clamp(37px, 5.5vw, 50px); }
+      .float-label { right: -8px; }
+      .download-panel { padding: 44px 38px; }
+    }
+    @media (max-width: 700px) {
+      .container { width: min(100% - 36px, var(--content)); }
+      .section { padding: 76px 0; }
+      .header-inner { min-height: 66px; }
+      .nav { gap: 16px; font-size: 11px; }
+      .nav a:nth-child(2) { display: none; }
+      .header-cta { padding: 9px 12px; font-size: 11px; }
+      .hero { padding: 64px 0 75px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 50px; }
+      .hero-copy { max-width: 620px; }
+      .hero h1 { max-width: 560px; font-size: clamp(39px, 9vw, 54px); }
+      .hero-description { font-size: 14px; }
+      .hero-visual { width: min(100%, 490px); margin: 0 auto; }
+      .visual-card { padding: 20px; }
+      .float-label { right: -5px; bottom: 19px; }
+      .section-heading { margin-bottom: 30px; }
+      .section-heading p { font-size: 14px; }
+      .steps, .features-grid { grid-template-columns: 1fr; gap: 17px; }
+      .step-copy { min-height: 0; padding: 23px 23px 20px; }
+      .step-image { margin: 0 11px 11px; }
+      .media-frame { min-height: 190px; }
+      .feature-card { padding: 24px; }
+      .feature-card > p { min-height: 0; }
+      .timeline-lines { font-size: 10px; }
+      .download-section { padding: 70px 0; }
+      .download-panel { align-items: flex-start; flex-direction: column; gap: 27px; padding: 38px 27px; }
+      .download-action { width: 100%; text-align: left; }
+      .download-action .button { width: 100%; min-width: 0; }
+      .footer-inner { align-items: flex-start; flex-direction: column; justify-content: center; gap: 17px; padding: 24px 0; }
+      .footer-right { flex-wrap: wrap; gap: 15px; }
+    }
+    @media (max-width: 390px) {
+      .brand-name { font-size: 13px; }
+      .nav { gap: 11px; }
+      .header-cta { padding: 8px 10px; }
+      .hero-actions { align-items: stretch; flex-direction: column; }
+      .hero-actions .button { width: 100%; }
+      .hero-actions .text-link { justify-content: center; }
+      .conversion { grid-template-columns: 1fr 28px 1fr; gap: 4px; }
+      .file-tile { min-height: 115px; }
+      .visual-card { padding: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="페이지 맨 위로">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </span>
+        <span class="brand-name">TJ 노래 영상 제작</span>
+      </a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <a href="#guide">사용 방법</a>
+        <a href="#features">주요 기능</a>
+        <a class="header-cta" href="#download">다운로드</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="platform-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h2m3 0h5"/></svg>
+            WINDOWS 전용 프로그램
+          </div>
+          <h1>TJ 노래방 녹음 파일을<br><span class="highlight">나만의 영상으로!</span></h1>
+          <p class="hero-description">TJ 노래방에서 녹음한 노래를 영상으로 만들어 주는 프로그램입니다. 녹음 파일을 간편하게 영상으로 변환하고, 유튜브에 업로드하여 언제 어디서든 노래를 감상하고 소중한 녹음 파일을 보관해 보세요.</p>
+          <div class="hero-actions">
+            <a class="button download-link" href="#download" aria-label="Windows용 프로그램 ZIP 다운로드">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
+              Windows용 프로그램 다운로드 (.zip)
+            </a>
+            <a class="text-link" href="#guide">사용 방법 살펴보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+          </div>
+          <p class="hero-note">Windows 환경에서 사용할 수 있는 프로그램입니다.</p>
+        </div>
+
+        <div class="hero-visual" aria-label="녹음 파일이 영상으로 변환되는 과정을 표현한 이미지">
+          <div class="visual-card">
+            <div class="visual-top">
+              <div class="visual-title"><span class="visual-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span> 녹음 파일 영상 만들기</div>
+              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <div class="conversion">
+              <div class="file-tile">
+                <span class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+                <strong>MP3 녹음 파일</strong><small>나의 노래 녹음</small>
+              </div>
+              <span class="convert-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              <div class="file-tile">
+                <span class="file-icon video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
+                <strong>나만의 노래 영상</strong><small>감상하고 보관하기</small>
+              </div>
+            </div>
+            <div class="waveform" aria-hidden="true">
+              <span style="height:17px"></span><span style="height:29px"></span><span style="height:41px"></span><span style="height:24px"></span><span style="height:35px"></span><span style="height:49px"></span><span style="height:30px"></span><span style="height:19px"></span><span style="height:42px"></span><span style="height:53px"></span><span style="height:31px"></span><span style="height:22px"></span><span style="height:44px"></span><span style="height:33px"></span><span style="height:18px"></span><span style="height:38px"></span><span style="height:48px"></span><span style="height:25px"></span><span style="height:16px"></span><span style="height:34px"></span><span style="height:43px"></span><span style="height:26px"></span><span style="height:17px"></span><span style="height:36px"></span><span style="height:47px"></span><span style="height:28px"></span><span style="height:19px"></span><span style="height:39px"></span><span style="height:30px"></span><span style="height:20px"></span>
+            </div>
+            <p class="visual-caption">녹음한 노래를 영상으로 만들어 간직하세요.</p>
+          </div>
+          <div class="float-label"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span> 나만의 노래 영상 완성</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. How to use -->
+    <section class="section how-section" id="guide">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">HOW TO USE</span>
+          <h2>두 단계면 충분합니다.</h2>
+          <p>노래방에서 녹음한 파일을 준비하고, 프로그램으로 나만의 영상을 만들어 보세요.</p>
+        </div>
+        <div class="steps">
+          <article class="step-card">
+            <div class="step-copy">
+              <div class="step-meta"><span class="step-number">STEP 01</span><span class="step-line"></span></div>
+              <h3>TJ 노래방에서 녹음하기</h3>
+              <p>TJ 노래방 리모컨의 녹음 버튼을 눌러 노래를 녹음합니다. 녹음이 완료되면 영상으로 만들 녹음 파일을 준비해 주세요.</p>
+            </div>
+            <div class="step-image">
+              <div class="media-frame">
+                <img src="images/remote.jpg" alt="TJ 노래방 리모컨 사진" loading="lazy">
+                <div class="media-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 6h4M10 10h1m3 0h.01M10 13h1m3 0h.01M10 16h4"/></svg>
+                  <strong>TJ 노래방 리모컨 사진</strong><span>images/remote.jpg</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="step-card">
+            <div class="step-copy">
+              <div class="step-meta"><span class="step-number">STEP 02</span><span class="step-line"></span></div>
+              <h3>프로그램으로 영상 만들기</h3>
+              <p>녹음 파일을 컴퓨터로 가져온 뒤 프로그램을 실행해 영상을 제작합니다. 완성된 영상은 유튜브에 업로드할 수 있습니다.</p>
+            </div>
+            <div class="step-image">
+              <div class="media-frame">
+                <img src="images/program.jpg" alt="TJ 노래 영상 제작 프로그램 실행 화면" loading="lazy">
+                <div class="media-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h10M7 11h6"/></svg>
+                  <strong>프로그램 실행 화면</strong><span>images/program.jpg</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Main features -->
+    <section class="section features-section" id="features">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">MAIN FEATURES</span>
+          <h2>노래를 정리하고,<br>영상으로 간직하세요.</h2>
+          <p>녹음한 노래를 영상으로 만들 때 유용한 두 가지 기능을 제공합니다.</p>
+        </div>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-kicker">
+              <span class="feature-index">FEATURE 01</span>
+              <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+            </div>
+            <h3>유튜브 타임라인 생성</h3>
+            <p>각 노래의 시작 시간을 기준으로 노래 제목과 가수 정보를 정리합니다. 생성된 타임라인은 유튜브 영상 설명란에 바로 붙여 넣어 사용할 수 있습니다.</p>
+            <div class="timeline-box" aria-label="유튜브 설명란 타임라인 출력 예시">
+              <div class="timeline-head"><span>[타임라인]</span><span class="copy-hint">YOUTUBE DESCRIPTION</span></div>
+              <div class="timeline-lines">
+                <div><span class="time">00:00</span> 민물장어의 꿈(우리동네음악대장) - 하현우</div>
+                <div><span class="time">04:34</span> 매일 매일 기다려(우리동네음악대장) - 하현우</div>
+                <div><span class="time">08:12</span> 슬픔 활용법 - 김범수</div>
+                <div><span class="time">12:00</span> 오래된 노래 - 스탠딩에그</div>
+                <div><span class="time">16:36</span> 등대 - 하현상</div>
+                <div><span class="time">20:22</span> 거울 - 국카스텐</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-kicker">
+              <span class="feature-index">FEATURE 02</span>
+              <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
+            </div>
+            <h3>영상 인코딩</h3>
+            <p>여러 개의 MP3 녹음 파일을 보기 좋은 하나의 영상으로 만들어 줍니다. 완성된 영상은 노래를 감상하고 보관하거나 유튜브에 업로드할 때 활용할 수 있습니다.</p>
+            <div class="encoding-image">
+              <div class="media-frame">
+                <img src="images/result.jpg" alt="MP3 파일을 영상으로 인코딩한 결과물" loading="lazy">
+                <div class="media-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>
+                  <strong>영상 인코딩 결과물</strong><span>images/result.jpg</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Download -->
+    <section class="download-section" id="download">
+      <div class="container">
+        <div class="download-panel">
+          <div class="download-copy">
+            <span class="eyebrow">GET STARTED</span>
+            <h2>나만의 노래 영상을 만들어 보세요.</h2>
+            <p>프로그램을 다운로드하고 TJ 노래방 녹음 파일을 나만의 영상으로 간직해 보세요.</p>
+          </div>
+          <div class="download-action">
+            <a class="button download-link" href="#download" aria-label="Windows용 프로그램 ZIP 다운로드">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
+              Windows용 프로그램 다운로드 (.zip)
+            </a>
+            <small>Windows 전용 · ZIP 파일</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          <strong>TJ 노래 영상 제작 프로그램</strong>
+        </div>
+        <p class="footer-note">Windows 전용 프로그램 소개 페이지</p>
+      </div>
+      <div class="footer-right">
+        <span>© TJ 노래 영상 제작</span>
+        <a class="repository-link" href="#" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* 배포 전에 아래 두 주소를 실제 GitHub 주소로 변경하세요. */
+    const SITE_LINKS = {
+      zipUrl: "https://github.com/sisu-01/TJ_Youtube_uploader/archive/refs/tags/v1.0.0.zip",
+      repositoryUrl: "https://github.com/sisu-01/TJ_Youtube_uploader"
+    };
+
+    function setExternalLink(element, url) {
+      const isConfigured = typeof url === "string" && /^https?:\/\//i.test(url);
+      if (isConfigured) {
+        element.href = url;
+        element.classList.remove("is-disabled");
+        element.removeAttribute("aria-disabled");
+        element.removeAttribute("title");
+        if (element.classList.contains("download-link")) {
+          element.setAttribute("download", "");
+        }
+      } else {
+        element.href = "#download";
+        element.classList.add("is-disabled");
+        element.setAttribute("aria-disabled", "true");
+        element.setAttribute("title", "single.html 상단의 SITE_LINKS에 실제 주소를 입력하세요.");
+        element.addEventListener("click", (event) => event.preventDefault());
+      }
+    }
+
+    document.querySelectorAll(".download-link").forEach((link) => {
+      setExternalLink(link, SITE_LINKS.zipUrl);
+    });
+    document.querySelectorAll(".repository-link").forEach((link) => {
+      setExternalLink(link, SITE_LINKS.repositoryUrl);
+    });
+
+    // 이미지 파일이 아직 없으면 이미지 대신 안내용 플레이스홀더를 표시합니다.
+    document.querySelectorAll(".media-frame img").forEach((img) => {
+      const frame = img.closest(".media-frame");
+      img.addEventListener("load", () => frame.classList.add("has-image"));
+      img.addEventListener("error", () => frame.classList.remove("has-image"));
+      if (img.complete && img.naturalWidth > 0) frame.classList.add("has-image");
+    });
+  </script>
+</body>
+</html>
