@@ -1502,7 +1502,7 @@ def main():
 
         video_output = os.path.join(
             DONE_DIR,
-            f'노래_연습_{display_date}.mp4'
+            f'TJ_녹음_{display_date}.mp4'
         )
 
         # =================================================
