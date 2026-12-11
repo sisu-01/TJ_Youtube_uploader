@@ -13,7 +13,7 @@ source/
 preview.png
 cache/*.jpg
 client_secret.json
-unkown.json
+unknown.json
 test.py
 
 # PyInstaller 빌드 결과
