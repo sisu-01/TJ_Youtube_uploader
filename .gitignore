@@ -11,11 +11,12 @@ token.pickle
 done/
 source/
 preview.png
-cache/*.jpg
+cache/*
+!cache/song.json
+!cache/unknown.json
 client_secret.json
-test.py
 
 # PyInstaller 빌드 결과
 build/
-dist/
-
+dist/*
+!dist/*.zip
